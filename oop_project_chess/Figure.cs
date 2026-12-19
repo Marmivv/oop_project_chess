@@ -6,7 +6,7 @@ using System.Xml.Serialization;
 
 namespace oop_project_chess
 {
-    public class Figure
+    public abstract class Figure
     {
         public int X { get; protected set; }
         public int Y { get; protected set; }
@@ -30,13 +30,42 @@ namespace oop_project_chess
 
         public void Move(int x, int y)
         {
-            X = 145 + 80 * x;
-            Y = 145 + 80 * y;
+            X = x;
+            Y = y;
+        }
+
+        public abstract bool CanMove(int x, int y, Color color, Figure figure, Figure[,] figures);
+
+        public bool CheckNearFigures(int x, int y, Figure figure, Figure[,] figures)
+        {
+            int rowDirection = Math.Sign(y - Y);
+            int columnDirection = Math.Sign(x - X);
+
+            int currentRow = Y + rowDirection;
+            int currentColumn = X + columnDirection;
+
+            while (currentRow != y || currentColumn != x)
+            {
+                if (figures[currentRow, currentColumn] != null)
+                {
+                    return false;
+                }
+
+                currentRow += rowDirection;
+                currentColumn += columnDirection;
+            }
+
+            return true;
         }
     }
 
     public enum FigureType
     {
-        Pawn
+        Pawn,
+        Knight,
+        Bishop,
+        Rook,
+        Queen,
+        King
     }
 }
