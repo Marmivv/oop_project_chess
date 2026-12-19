@@ -1,4 +1,5 @@
 using System.Configuration;
+using System.Data.Common;
 using System.Runtime.CompilerServices;
 
 namespace oop_project_chess
@@ -7,9 +8,11 @@ namespace oop_project_chess
     {
         private Figure[,] figures = new Figure[8,8];
         private Figure selectedFigure;
+        private Color currentColorChoice = Color.Aqua;
         public Form1()
         {
             InitializeComponent();
+            DoubleBuffered = true;
             this.ClientSize = new Size(900, 900);
             CreateFigures();
             
@@ -19,6 +22,7 @@ namespace oop_project_chess
         {
             base.OnPaint(e);
 
+            label1.Text = $"Текущий ход: {currentColorChoice.Name}";
             int cellSize = 80;
             int offsetX = (this.ClientSize.Width - 640) / 2;
             int offsetY = (this.ClientSize.Height - 640) / 2;
@@ -45,11 +49,15 @@ namespace oop_project_chess
 
             if (selectedFigure != null)
             {
-                figures[(selectedFigure.Y - 145) / 80, (selectedFigure.X - 145) / 80] = null;
-                selectedFigure.Move(column, row);
-                figures[row, column] = selectedFigure;
-                selectedFigure.SetColor(selectedFigure.BaseColor);
-                selectedFigure = null;
+                if (TryMoveFigure(row, column, selectedFigure.BaseColor))
+                {
+                    MoveFigure(row, column);
+                }
+                else
+                {
+                    selectedFigure.SetColor(selectedFigure.BaseColor);
+                    selectedFigure = null;
+                }
                 Invalidate();
                 return;
             }
@@ -59,26 +67,46 @@ namespace oop_project_chess
                 selectedFigure = null;
                 return;
             }
-            
-            selectedFigure = figure;
-            figure.SetColor(Color.DarkGray);
+            if (figure.Color == currentColorChoice)
+            {
+                selectedFigure = figure;
+                figure.SetColor(Color.DarkGray);
+            }
             Invalidate();
         }
 
         private void CreateFigures()
         {
-            for (int i = 0; i < 2; i++)
+            for (int j = 0; j < 8; j++)
             {
-                for (int j = 0; j < 8; j++)
-                {
-                    figures[i, j] = new Figure(145 + 80 * j, 145 + 80 * i, Color.Aqua, FigureType.Pawn);
-                }
+                figures[1, j] = new Pawn(j, 1, Color.Aqua, FigureType.Pawn);
+                figures[6, j] = new Pawn(j, 6, Color.Brown, FigureType.Pawn);
             }
-            for (int i = 6; i < 8; i++)
+            
+            for (int j = 0; j < 8; j++)
             {
-                for (int j = 0; j < 8; j++)
+                switch (j)
                 {
-                    figures[i, j] = new Figure(145 + 80 * j, 145 + 80 * i, Color.Brown, FigureType.Pawn);
+                    case 0: case 7:
+                        figures[0, j] = new Rook(j, 0, Color.Aqua, FigureType.Rook);
+                        figures[7, j] = new Rook(j, 7, Color.Brown, FigureType.Rook);
+                        break;
+                    case 1: case 6:
+                        figures[0, j] = new Knight(j, 0, Color.Aqua, FigureType.Knight);
+                        figures[7, j] = new Knight(j, 7, Color.Brown, FigureType.Knight);
+                        break;
+                    case 2: case 5:
+                        figures[0, j] = new Bishop(j, 0, Color.Aqua, FigureType.Bishop);
+                        figures[7, j] = new Bishop(j, 7, Color.Brown, FigureType.Bishop);
+                        break;
+                    case 3:
+                        figures[0, j] = new Queen(j, 0, Color.Aqua, FigureType.Queen);
+                        figures[7, j] = new Queen(j, 7, Color.Brown, FigureType.Queen);
+                        break;
+                    case 4:
+                        figures[0, j] = new King(j, 0, Color.Aqua, FigureType.King);
+                        figures[7, j] = new King(j, 7, Color.Brown, FigureType.King);
+                        break;
                 }
             }
         }
@@ -114,7 +142,7 @@ namespace oop_project_chess
                     {
                         continue;
                     }
-                    var drawingFigure = new Rectangle(figures[i, j].X, figures[i, j].Y, cellSize - 30, cellSize - 30);
+                    var drawingFigure = new Rectangle(figures[i, j].X * 80 + 145, figures[i, j].Y * 80 + 145, cellSize - 30, cellSize - 30);
                     graphics.FillRectangle(new SolidBrush(figures[i, j].Color), drawingFigure);
                 }
             }
@@ -135,5 +163,33 @@ namespace oop_project_chess
             }
             return (row, column);
         }
+
+        private void MoveFigure(int row, int column)
+        {
+            figures[selectedFigure.Y, selectedFigure.X] = null;
+            selectedFigure.Move(column, row);
+            figures[row, column] = selectedFigure;
+            selectedFigure.SetColor(selectedFigure.BaseColor);
+            if (selectedFigure.Color == Color.Aqua)
+            {
+                currentColorChoice = Color.Brown;
+            }
+            else
+            {
+                currentColorChoice = Color.Aqua;
+            }
+            selectedFigure = null;
+
+        }
+
+        private bool TryMoveFigure(int row, int column, Color color)
+        {
+            if (selectedFigure.CanMove(column, row, color, selectedFigure, figures))
+            {
+                return figures[row, column]?.BaseColor != selectedFigure.BaseColor;
+            }
+            return false;
+        }
+
     }
 }
