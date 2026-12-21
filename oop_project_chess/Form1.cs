@@ -8,14 +8,18 @@ namespace oop_project_chess
     {
         private Figure[,] figures = new Figure[8,8];
         private Figure selectedFigure;
-        private Color currentColorChoice = Color.Aqua;
+        private King King1;
+        private King King2;
+        private Color currentColorChoice;
+        public static event Action<Figure, Figure[,]> Check;
+
         public Form1()
         {
             InitializeComponent();
             DoubleBuffered = true;
             this.ClientSize = new Size(900, 900);
             CreateFigures();
-            
+            currentColorChoice = King1.BaseColor;
         }
 
         protected override void OnPaint(PaintEventArgs e)
@@ -55,7 +59,7 @@ namespace oop_project_chess
                 }
                 else
                 {
-                    selectedFigure.SetColor(selectedFigure.BaseColor);
+                    SetColorToFigure();
                     selectedFigure = null;
                 }
                 Invalidate();
@@ -67,10 +71,13 @@ namespace oop_project_chess
                 selectedFigure = null;
                 return;
             }
-            if (figure.Color == currentColorChoice)
+            if (figure.BaseColor == currentColorChoice)
             {
-                selectedFigure = figure;
-                figure.SetColor(Color.DarkGray);
+                if ((figure.BaseColor == King1.BaseColor && King1.CheckColor == King1.BaseColor) || (figure.BaseColor == King2.BaseColor && King2.CheckColor == King2.BaseColor) || figure.Type == FigureType.King)
+                {
+                    selectedFigure = figure;
+                    figure.SetColor(Color.DarkGray);
+                }
             }
             Invalidate();
         }
@@ -104,8 +111,10 @@ namespace oop_project_chess
                         figures[7, j] = new Queen(j, 7, Color.Brown, FigureType.Queen);
                         break;
                     case 4:
-                        figures[0, j] = new King(j, 0, Color.Aqua, FigureType.King);
-                        figures[7, j] = new King(j, 7, Color.Brown, FigureType.King);
+                        King1 = new King(j, 0, Color.Aqua, FigureType.King);
+                        King2 = new King(j, 7, Color.Brown, FigureType.King);
+                        figures[0, j] = King1;
+                        figures[7, j] = King2;
                         break;
                 }
             }
@@ -168,16 +177,34 @@ namespace oop_project_chess
         {
             figures[selectedFigure.Y, selectedFigure.X] = null;
             selectedFigure.Move(column, row);
-            figures[row, column] = selectedFigure;
-            selectedFigure.SetColor(selectedFigure.BaseColor);
-            if (selectedFigure.Color == Color.Aqua)
+            if (figures[row, column]?.Type == FigureType.King)
             {
-                currentColorChoice = Color.Brown;
+                King king = (King)figures[row, column];
+                if (king.BaseColor == King1.BaseColor)
+                {
+                    MessageBox.Show("Победили Brown");
+                }
+                else
+                {
+                    MessageBox.Show("Победили Aqua");
+                }
+                king.Unsubscribe();
+            }
+            figures[row, column] = selectedFigure;
+
+            Check?.Invoke(selectedFigure, figures);
+
+            SetColorToFigure();
+
+            if (selectedFigure.Color == King1.BaseColor)
+            {
+                currentColorChoice = King2.BaseColor;
             }
             else
             {
-                currentColorChoice = Color.Aqua;
+                currentColorChoice = King1.BaseColor;
             }
+
             selectedFigure = null;
 
         }
@@ -191,5 +218,23 @@ namespace oop_project_chess
             return false;
         }
 
+        private void SetColorToFigure()
+        {
+            if (selectedFigure.Type != FigureType.King)
+            {
+                selectedFigure.SetColor(selectedFigure.BaseColor);
+            }
+            else
+            {
+                if (selectedFigure.BaseColor == King1.BaseColor)
+                {
+                    selectedFigure.SetColor(King1.CheckColor);
+                }
+                else
+                {
+                    selectedFigure.SetColor(King2.CheckColor);
+                }
+            }
+        }
     }
 }
