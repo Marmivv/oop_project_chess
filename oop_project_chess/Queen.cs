@@ -10,7 +10,7 @@ namespace oop_project_chess
 
         public override bool CanMove(int x, int y, Color color, Figure figure, Figure[,] figures)
         {
-            if ((Math.Abs(x - X) == Math.Abs(y - Y)) || (x - X == 0 || y - Y == 0) && CheckNearFigures(x, y, figure, figures))
+            if (((Math.Abs(x - X) == Math.Abs(y - Y)) || (x - X == 0 || y - Y == 0)) && CheckNearFigures(x, y, figure, figures))
             {
                 return true;
             }

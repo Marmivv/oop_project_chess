@@ -44,8 +44,13 @@ namespace oop_project_chess
             int currentRow = Y + rowDirection;
             int currentColumn = X + columnDirection;
 
+
             while (currentRow != y || currentColumn != x)
             {
+                if (currentRow >= 8  || currentColumn >= 8 || currentRow <= -1 || currentColumn <= -1)
+                {
+                    return false;
+                }
                 if (figures[currentRow, currentColumn] != null)
                 {
                     return false;
